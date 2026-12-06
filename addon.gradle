@@ -36,3 +36,13 @@ if (project.hasProperty('enableJava17RunTasks') && enableJava17RunTasks.toBoolea
         java17PatchDependencies('ca.weblite:java-objc-bridge:1.1') { transitive = false }
     }
 }
+
+// runObfClient / runObfServer: FML discovers coremods in file-name order, and
+// LDOG's coremod implements MixinBooter's IEarlyMixinLoader, so MixinBooter has
+// to be found first. Its jar is synced into run/obfuscated/mods as
+// "mixinbooter-<ver>.jar", which sorts after "LimitlessDevelopmentOptigame-...",
+// and the obfuscated run died with NoClassDefFoundError: IEarlyMixinLoader.
+// Name it "!mixinbooter-<ver>.jar", as packs ship it, so it sorts first.
+tasks.matching { it.name == 'prepareObfModsFolder' }.configureEach {
+    rename { String name -> name.startsWith('mixinbooter') ? "!${name}" : name }
+}
