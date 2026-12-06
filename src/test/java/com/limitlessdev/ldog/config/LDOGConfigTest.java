@@ -68,6 +68,12 @@ class LDOGConfigTest {
     }
 
     @Test
+    @DisplayName("Water surfaces keep vanilla opacity by default, even with clear water on")
+    void waterSurfaceOpacityDefault() {
+        assertEquals(1.0, LDOGConfig.waterSurfaceOpacity, 0.001);
+    }
+
+    @Test
     @DisplayName("Render optimizations enabled by default")
     void renderOptimizationsDefault() {
         assertTrue(LDOGConfig.enableRenderOptimizations);

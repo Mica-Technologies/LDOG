@@ -89,17 +89,20 @@ public class GuiLDOGSettings extends GuiScreen {
     private static final int BTN_WATER_GREEN = 34;
     private static final int BTN_WATER_BLUE = 35;
     private static final int BTN_WATER_PRESET = 36;
+    private static final int BTN_WATER_SURFACE = 37;
 
-    // Water presets: {name, opacity, red, green, blue}
+    // Water presets: {name, fog density, surface opacity, red, green, blue}.
+    // Only the see-through looks lower the surface opacity; the rest keep
+    // vanilla surfaces so the depth of the water still reads.
     private static final Object[][] WATER_PRESETS = {
-        {"Clear",          0.2, 0.8, 0.9, 1.0},
-        {"Tropical",       0.3, 0.4, 0.9, 1.0},
-        {"Default",        0.4, 0.7, 0.85, 0.85},
-        {"Arctic",         0.3, 0.7, 0.8, 1.0},
-        {"Murky",          1.2, 0.7, 0.65, 0.5},
-        {"Swamp",          2.0, 0.4, 0.6, 0.3},
-        {"Muddy",          5.0, 0.8, 0.5, 0.3},
-        {"Vanilla",        1.0, 1.0, 1.0, 1.0},
+        {"Clear",          0.2, 0.2, 0.8, 0.9, 1.0},
+        {"Tropical",       0.3, 0.3, 0.4, 0.9, 1.0},
+        {"Default",        0.4, 1.0, 0.7, 0.85, 0.85},
+        {"Arctic",         0.3, 0.3, 0.7, 0.8, 1.0},
+        {"Murky",          1.2, 1.0, 0.7, 0.65, 0.5},
+        {"Swamp",          2.0, 1.0, 0.4, 0.6, 0.3},
+        {"Muddy",          5.0, 1.0, 0.8, 0.5, 0.3},
+        {"Vanilla",        1.0, 1.0, 1.0, 1.0, 1.0},
     };
     private int currentPresetIndex = -1; // -1 = custom (no preset matched)
     private boolean waterSettingsChanged = false; // triggers chunk rebuild on close
@@ -215,6 +218,7 @@ public class GuiLDOGSettings extends GuiScreen {
     private static final int[] AFK_TIMEOUT_VALUES = {0, 60, 120, 300, 600, 900, 1800, 3600};
     private static final int[] AFK_FPS_VALUES = {1, 2, 5, 10, 15, 30, 60};
     private static final double[] WATER_OPACITY_VALUES = {0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 2.0, 3.0, 5.0, 7.0, 10.0};
+    private static final double[] WATER_SURFACE_VALUES = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
     private static final double[] TINT_VALUES = {0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0};
     private static final int[] DYN_LIGHT_INTERVAL_VALUES = {0, 1, 2, 5, 10, 20};
     private static final double[] LIGHT_TINT_VALUES = {0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5};
@@ -633,18 +637,19 @@ public class GuiLDOGSettings extends GuiScreen {
                 presetLabel()));
         settingsList.addButtonRow(
             new GuiButton(BTN_WATER_OPACITY, 0, 0, w, h,
-                opacityLabel("Water Opacity", LDOGConfig.waterOpacity)),
+                opacityLabel("Underwater Fog", LDOGConfig.waterOpacity)),
+            new GuiButton(BTN_WATER_SURFACE, 0, 0, w, h,
+                opacityLabel("Surface Opacity", LDOGConfig.waterSurfaceOpacity)));
+        settingsList.addButtonRow(
             new GuiButton(BTN_WATER_TINT, 0, 0, w, h,
-                toggleLabel("Water Tint", LDOGConfig.enableWaterTint)));
-        settingsList.addButtonRow(
+                toggleLabel("Water Tint", LDOGConfig.enableWaterTint)),
             new GuiButton(BTN_WATER_RED, 0, 0, w, h,
-                tintLabel("Red", LDOGConfig.waterTintRed, "\u00a7c")),
-            new GuiButton(BTN_WATER_GREEN, 0, 0, w, h,
-                tintLabel("Green", LDOGConfig.waterTintGreen, "\u00a7a")));
+                tintLabel("Red", LDOGConfig.waterTintRed, "\u00a7c")));
         settingsList.addButtonRow(
+            new GuiButton(BTN_WATER_GREEN, 0, 0, w, h,
+                tintLabel("Green", LDOGConfig.waterTintGreen, "\u00a7a")),
             new GuiButton(BTN_WATER_BLUE, 0, 0, w, h,
-                tintLabel("Blue", LDOGConfig.waterTintBlue, "\u00a79")),
-            null);
+                tintLabel("Blue", LDOGConfig.waterTintBlue, "\u00a79")));
         settingsList.addButtonRow(
             new GuiButton(BTN_BETTER_GRASS, 0, 0, w, h,
                 betterGrassLabel(LDOGConfig.betterGrass)),
@@ -1148,7 +1153,13 @@ public class GuiLDOGSettings extends GuiScreen {
                 break;
             case BTN_WATER_OPACITY:
                 LDOGConfig.waterOpacity = cycleValue(WATER_OPACITY_VALUES, LDOGConfig.waterOpacity);
-                button.displayString = opacityLabel("Water Opacity", LDOGConfig.waterOpacity);
+                button.displayString = opacityLabel("Underwater Fog", LDOGConfig.waterOpacity);
+                currentPresetIndex = -1;
+                waterSettingsChanged = true;
+                break;
+            case BTN_WATER_SURFACE:
+                LDOGConfig.waterSurfaceOpacity = cycleValue(WATER_SURFACE_VALUES, LDOGConfig.waterSurfaceOpacity);
+                button.displayString = opacityLabel("Surface Opacity", LDOGConfig.waterSurfaceOpacity);
                 currentPresetIndex = -1;
                 waterSettingsChanged = true;
                 break;
@@ -2308,15 +2319,20 @@ public class GuiLDOGSettings extends GuiScreen {
         // ====================================================================
         registerTooltip(BTN_CLEAR_WATER,
             "\u00a7eClear Water",
-            "\u00a77Removes vanilla's murky underwater overlay and lets you",
-            "\u00a77tune water transparency and tint below.",
+            "\u00a77Thins vanilla's murky underwater fog, by the",
+            "\u00a77Underwater Fog setting. Water surfaces are left alone.",
             "",
             "\u00a77Replaces the standalone Clear Water mod.");
         registerTooltip(BTN_WATER_OPACITY,
-            "\u00a7eWater Opacity",
-            "\u00a770.0 = fully transparent, 1.0 = vanilla murkiness,",
-            "\u00a77higher = even murkier. Affects both the surface and",
-            "\u00a77the underwater fog.");
+            "\u00a7eUnderwater Fog",
+            "\u00a77Fog density while Clear Water is on. 0% = almost none,",
+            "\u00a77100% = vanilla murkiness, higher = even murkier.");
+        registerTooltip(BTN_WATER_SURFACE,
+            "\u00a7eSurface Opacity",
+            "\u00a77How solid water surfaces look. 100% = vanilla.",
+            "\u00a77Lower values make water see-through, but its depth",
+            "\u00a77stops reading: shallow flowing water nearly vanishes",
+            "\u00a77and deep water takes the colour of the floor.");
         registerTooltip(BTN_WATER_TINT,
             "\u00a7eWater Tint",
             "\u00a77When on, multiplies the biome water colour by the",
@@ -2926,10 +2942,12 @@ public class GuiLDOGSettings extends GuiScreen {
     private int detectCurrentPreset() {
         for (int i = 0; i < WATER_PRESETS.length; i++) {
             double opacity = (Double) WATER_PRESETS[i][1];
-            double red     = (Double) WATER_PRESETS[i][2];
-            double green   = (Double) WATER_PRESETS[i][3];
-            double blue    = (Double) WATER_PRESETS[i][4];
+            double surface = (Double) WATER_PRESETS[i][2];
+            double red     = (Double) WATER_PRESETS[i][3];
+            double green   = (Double) WATER_PRESETS[i][4];
+            double blue    = (Double) WATER_PRESETS[i][5];
             if (Math.abs(LDOGConfig.waterOpacity   - opacity) < 0.01 &&
+                Math.abs(LDOGConfig.waterSurfaceOpacity - surface) < 0.01 &&
                 Math.abs(LDOGConfig.waterTintRed   - red)    < 0.01 &&
                 Math.abs(LDOGConfig.waterTintGreen - green)  < 0.01 &&
                 Math.abs(LDOGConfig.waterTintBlue  - blue)   < 0.01) {
@@ -2943,9 +2961,10 @@ public class GuiLDOGSettings extends GuiScreen {
         currentPresetIndex = (currentPresetIndex + 1) % WATER_PRESETS.length;
         Object[] preset = WATER_PRESETS[currentPresetIndex];
         LDOGConfig.waterOpacity   = (Double) preset[1];
-        LDOGConfig.waterTintRed   = (Double) preset[2];
-        LDOGConfig.waterTintGreen = (Double) preset[3];
-        LDOGConfig.waterTintBlue  = (Double) preset[4];
+        LDOGConfig.waterSurfaceOpacity = (Double) preset[2];
+        LDOGConfig.waterTintRed   = (Double) preset[3];
+        LDOGConfig.waterTintGreen = (Double) preset[4];
+        LDOGConfig.waterTintBlue  = (Double) preset[5];
         // All presets except Vanilla enable clear water + tint
         boolean isVanilla = "Vanilla".equals(preset[0]);
         LDOGConfig.enableClearWater = !isVanilla;
@@ -3059,7 +3078,9 @@ public class GuiLDOGSettings extends GuiScreen {
             case BTN_WATER_PRESET:
                 btn.displayString = presetLabel(); break;
             case BTN_WATER_OPACITY:
-                btn.displayString = opacityLabel("Water Opacity", LDOGConfig.waterOpacity); break;
+                btn.displayString = opacityLabel("Underwater Fog", LDOGConfig.waterOpacity); break;
+            case BTN_WATER_SURFACE:
+                btn.displayString = opacityLabel("Surface Opacity", LDOGConfig.waterSurfaceOpacity); break;
             case BTN_WATER_TINT:
                 btn.displayString = toggleLabel("Water Tint", LDOGConfig.enableWaterTint); break;
             case BTN_WATER_RED:

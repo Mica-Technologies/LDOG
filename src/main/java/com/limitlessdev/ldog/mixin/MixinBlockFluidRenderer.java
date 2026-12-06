@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Modifies water rendering:
- * - Adjustable alpha (clear water / transparency)
+ * - Adjustable surface alpha ({@link LDOGConfig#waterSurfaceOpacity})
  * - Color tinting (RGB multipliers for realistic water colors)
  *
  * Uses a ThreadLocal for the isWater flag because BlockFluidRenderer is a
@@ -57,9 +57,12 @@ public abstract class MixinBlockFluidRenderer {
                 g = Math.min(g * (float) LDOGConfig.waterTintGreen, 1.0F);
                 b = Math.min(b * (float) LDOGConfig.waterTintBlue,  1.0F);
             }
-            if (LDOGConfig.enableClearWater) {
-                // Vertex alpha is 0-1; opacity > 1.0 only affects fog density
-                a = (float) Math.min(LDOGConfig.waterOpacity, 1.0F);
+            // Surface opacity is its own setting, independent of clear water
+            // (which only thins the underwater fog): at 1.0 water keeps the
+            // vanilla vertex alpha.
+            double surface = LDOGConfig.waterSurfaceOpacity;
+            if (surface < 1.0) {
+                a *= (float) Math.max(surface, 0.0);
             }
         }
         return buf.color(r, g, b, a);

@@ -818,12 +818,21 @@ public class LDOGConfig {
 
     // ---- Visual: Water ----
 
-    @Config.Comment("Enable clear water rendering (removes murky underwater overlay).")
+    @Config.Comment("Enable clear water: thins the murky underwater fog. Does not change how water surfaces look (see waterSurfaceOpacity).")
     public static boolean enableClearWater = true;
 
-    @Config.Comment("Water opacity multiplier. 0.0 = fully transparent, 1.0 = vanilla opacity, >1.0 = murkier than vanilla (quadratic scale).")
+    @Config.Comment("Underwater fog density used by clear water. 0.0 = almost no fog, 1.0 = vanilla, >1.0 = murkier than vanilla (quadratic scale).")
     @Config.RangeDouble(min = 0.0, max = 10.0)
     public static double waterOpacity = 0.4;
+
+    @Config.Comment({
+        "Opacity of water surfaces. 1.0 = vanilla. Lower values make water see-through.",
+        "Below 1.0, the depth of the water stops reading: deep water takes on the colour of",
+        "the (often shaded) floor under it and a shallow layer of flowing water nearly",
+        "vanishes, so a channel of mixed depths looks patchy. Applied when chunks rebuild."
+    })
+    @Config.RangeDouble(min = 0.0, max = 1.0)
+    public static double waterSurfaceOpacity = 1.0;
 
     @Config.Comment({
         "Enable custom water color tinting.",

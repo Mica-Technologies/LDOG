@@ -72,6 +72,7 @@ public enum LDOGPreset {
         LDOGConfig.enableCustomSky = false;
         LDOGConfig.enableHDTextures = false;
         LDOGConfig.enableClearWater = false;
+        LDOGConfig.waterSurfaceOpacity = 1.0;
         LDOGConfig.enableWaterTint = false;
         LDOGConfig.betterGrass = "off";
         LDOGConfig.enableBetterSnow = false;
